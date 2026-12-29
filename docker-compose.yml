@@ -1,0 +1,28 @@
+# Local development services only. Ports are shifted (5435, 6380) so they do not clash with other projects.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: syncboard
+      POSTGRES_PASSWORD: syncboard
+      POSTGRES_DB: syncboard
+    ports:
+      - '5435:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U syncboard -d syncboard']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Only needed to test several API instances sharing one set of rooms. One instance does not need it.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6380:6379'
+
+volumes:
+  pgdata:

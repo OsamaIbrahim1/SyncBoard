@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  memberships  BoardMember[]
+  activities   Activity[]
+}
+
+model Board {
+  id         String        @id @default(uuid())
+  title      String
+  createdAt  DateTime      @default(now())
+  members    BoardMember[]
+  columns    BoardColumn[]
+  cards      Card[]
+  activities Activity[]
+}
+
+model BoardMember {
+  boardId   String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+  board     Board      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, userId])
+  @@index([userId])
+}
+
+// `position` is a fractional index (see src/common/fractional-index.ts): moving an item rewrites
+// only that item's row, never its neighbours. `version` is bumped on every change (optimistic locking).
+model BoardColumn {
+  id       String @id @default(uuid())
+  boardId  String
+  title    String
+  position String
+  version  Int    @default(1)
+  board    Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards    Card[]
+
+  @@index([boardId, position])
+}
+
+model Card {
+  id          String      @id @default(uuid())
+  boardId     String
+  columnId    String
+  title       String
+  description String      @default("")
+  position    String
+  version     Int         @default(1)
+  createdById String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  board       Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column      BoardColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@index([columnId, position])
+  @@index([boardId])
+}
+
+model Activity {
+  id        String   @id @default(uuid())
+  boardId   String
+  userId    String
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([boardId, createdAt])
+}
