@@ -1,4 +1,4 @@
-
+# SyncBoard
 
 A Kanban board where several people work at the same time. Cards, columns and who is online update
 live for everyone, and two people editing the same card never silently overwrite each other.
